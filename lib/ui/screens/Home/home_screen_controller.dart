@@ -95,6 +95,7 @@ class HomeScreenController extends GetxController {
       final homeContentListMap = await _musicServices.getHome(
           limit:
               Get.find<SettingsScreenController>().noOfHomeScreenContent.value);
+
       if (contentType == "TR") {
         final index = homeContentListMap
             .indexWhere((element) => element['title'] == "Trending");
@@ -150,13 +151,29 @@ class HomeScreenController extends GetxController {
         }
       }
 
+      // ===== PARTE CORREGIDA =====
       if (quickPicks.value.songList.isEmpty) {
-        final index = homeContentListMap
-            .indexWhere((element) => element['title'] == "Quick picks");
-        final con = homeContentListMap.removeAt(index);
-        quickPicks.value = QuickPicks(List<MediaItem>.from(con["contents"]),
-            title: "Quick picks");
+        // Buscamos "Quick picks" o "Recomendaciones" (lo que devuelve tu servidor)
+        final index = homeContentListMap.indexWhere((element) =>
+            element['title'] == "Quick picks" ||
+            element['title'] == "Recomendaciones");
+
+        if (index != -1) {
+          final con = homeContentListMap.removeAt(index);
+          quickPicks.value = QuickPicks(
+            List<MediaItem>.from(con["contents"] ?? []),
+            title: con["title"] ?? "Recomendaciones",
+          );
+        } else if (homeContentListMap.isNotEmpty) {
+          // Si no encuentra ninguno de los dos, usa la primera sección
+          final con = homeContentListMap.removeAt(0);
+          quickPicks.value = QuickPicks(
+            List<MediaItem>.from(con["contents"] ?? []),
+            title: con["title"] ?? "Recomendaciones",
+          );
+        }
       }
+      // ===== FIN DE LA PARTE CORREGIDA =====
 
       middleContent.value = _setContentList(middleContentTemp);
       fixedContent.value = _setContentList(homeContentListMap);
@@ -167,15 +184,11 @@ class HomeScreenController extends GetxController {
       cachedHomeScreenData(updateAll: true);
       await Hive.box("AppPrefs")
           .put("homeScreenDataTime", DateTime.now().millisecondsSinceEpoch);
-      // ignore: unused_catch_stack
     } on NetworkError catch (r, e) {
       printERROR("Home Content not loaded due to ${r.message}");
       await Future.delayed(const Duration(seconds: 1));
       networkError.value = !silent;
     } catch (e, st) {
-      // Catch-all for unexpected parsing/format errors (e.g. YT Music API
-      // response structure changes) so the UI doesn't hang on the shimmer
-      // forever without any feedback.
       printERROR("Home Content not loaded due to unexpected error: $e\n$st");
       await Future.delayed(const Duration(seconds: 1));
       networkError.value = !silent;
@@ -187,7 +200,7 @@ class HomeScreenController extends GetxController {
   ) {
     List contentTemp = [];
     for (var content in contents) {
-      if((content["contents"]).isEmpty) continue;
+      if ((content["contents"]).isEmpty) continue;
       if ((content["contents"][0]).runtimeType == Playlist) {
         final tmp = PlaylistContent(
             playlistList: (content["contents"]).whereType<Playlist>().toList(),
