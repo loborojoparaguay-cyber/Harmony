@@ -312,6 +312,15 @@ class PlayerController extends GetxController
     });
   }
 
+  // Función específica para canciones de Drive
+  Future<void> playDriveSong(MediaItem mediaItem) async {
+    isRadioModeOn = false;
+    playinfrom.value = PlaylingFrom(
+        type: PlaylingFromType.SELECTION, name: "Músicas Exclusivas");
+    _playerPanelCheck();
+    await _audioHandler.customAction("setSourceNPlay", {'mediaItem': mediaItem});
+  }
+
   Future<void> pushSongToQueue(MediaItem? mediaItem,
       {String? playlistid, bool radio = false}) async {
     // Si es una canción de Drive, reproducir directamente
@@ -319,11 +328,7 @@ class PlayerController extends GetxController
         mediaItem.extras != null &&
         mediaItem.extras!['url'] != null &&
         mediaItem.extras!['url'].toString().contains('/api/drive/stream/')) {
-      isRadioModeOn = false;
-      playinfrom.value = PlaylingFrom(
-          type: PlaylingFromType.SELECTION, name: "Músicas Exclusivas");
-      _playerPanelCheck();
-      await _audioHandler.customAction("setSourceNPlay", {'mediaItem': mediaItem});
+      await playDriveSong(mediaItem);
       return;
     }
 
