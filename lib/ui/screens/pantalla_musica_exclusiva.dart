@@ -5,7 +5,12 @@ import '../../services/exclusive_music_service.dart';
 import '../../ui/player/player_controller.dart';
 
 class PantallaMusicaExclusiva extends StatefulWidget {
-  const PantallaMusicaExclusiva({super.key});
+  final Function(List<DriveSong> lista, int index)? alReproducirLista;
+
+  const PantallaMusicaExclusiva({
+    super.key,
+    this.alReproducirLista,
+  });
 
   @override
   State<PantallaMusicaExclusiva> createState() => _PantallaMusicaExclusivaState();
@@ -93,7 +98,10 @@ class _PantallaMusicaExclusivaState extends State<PantallaMusicaExclusiva> {
                           '${listaCanciones.length} canciones',
                           style: const TextStyle(color: Colors.grey),
                         ),
-                        children: listaCanciones.map((song) {
+                        children: listaCanciones.asMap().entries.map((item) {
+                          final index = item.key;
+                          final song = item.value;
+
                           return ListTile(
                             leading: const Icon(Icons.music_note, color: Colors.purpleAccent),
                             title: Text(
@@ -102,9 +110,12 @@ class _PantallaMusicaExclusivaState extends State<PantallaMusicaExclusiva> {
                             ),
                             trailing: const Icon(Icons.play_arrow, color: Colors.white),
                             onTap: () {
-                              // Reproduce directamente con playDriveSong
-                              final mediaItem = song.toMediaItem();
-                              Get.find<PlayerController>().playDriveSong(mediaItem);
+                              if (widget.alReproducirLista != null) {
+                                widget.alReproducirLista!(listaCanciones, index);
+                              } else {
+                                final mediaItem = song.toMediaItem();
+                                Get.find<PlayerController>().playDriveSong(mediaItem);
+                              }
                             },
                           );
                         }).toList(),
