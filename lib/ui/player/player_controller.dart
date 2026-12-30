@@ -64,7 +64,6 @@ class PlayerController extends GetxController
   final isLyricsLoading = false.obs;
   final lyricsMode = 0.obs;
   bool isDesktopLyricsDialogOpen = false;
-  // 0 for play, 1 for pause, 2 for blank
   final gesturePlayerVisibleState = 2.obs;
   final lyricUi =
       UINetease(highlight: true, defaultSize: 20, defaultExtSize: 12);
@@ -75,9 +74,7 @@ class PlayerController extends GetxController
 
   final buttonState = PlayButtonState.paused.obs;
 
-  // track whether wakelock is currently enabled to avoid repeated calls
   bool _wakelockActive = false;
-
   var _newSongFlag = true;
   final isCurrentSongBuffered = false.obs;
 
@@ -323,7 +320,6 @@ class PlayerController extends GetxController
 
     isRadioModeOn = radio;
 
-    // Primero obtenemos la información correcta del servidor
     final content = await _musicServices.getWatchPlaylist(
         videoId: mediaItem?.id ?? "", radio: radio, playlistId: playlistid);
 
@@ -332,37 +328,39 @@ class PlayerController extends GetxController
     final tracks = List<MediaItem>.from(content['tracks'] ?? []);
 
     if (tracks.isEmpty) {
-      // Si el servidor no devuelve nada, usamos el mediaItem original
       _playerPanelCheck();
       await _audioHandler
           .customAction("setSourceNPlay", {'mediaItem': mediaItem});
       return;
     }
 
-    // Actualizamos la cola con las canciones correctas
     await _audioHandler.updateQueue(tracks);
 
-    if (isShuffleModeEnabled.isTrue) {
-      await _audioHandler.customAction("shuffleCmd", {"index": 0});
+    // Buscar el índice de la canción que el usuario realmente eligió
+    int playIndex = 0;
+    if (mediaItem != null) {
+      final foundIndex = tracks.indexWhere((track) => track.id == mediaItem.id);
+      if (foundIndex != -1) {
+        playIndex = foundIndex;
+      }
     }
 
-    // Reproducimos la primera canción de la lista oficial (con datos correctos)
-    _playerPanelCheck();
-    await _audioHandler.customAction("playByIndex", {"index": 0});
+    if (isShuffleModeEnabled.isTrue) {
+      await _audioHandler.customAction("shuffleCmd", {"index": playIndex});
+    }
 
-    if (radio &&
-        isQueueLoopModeEnabled.isTrue &&
-        isShuffleModeEnabled.isFalse) {
+    _playerPanelCheck();
+    await _audioHandler.customAction("playByIndex", {"index": playIndex});
+
+    if (radio && isQueueLoopModeEnabled.isTrue && isShuffleModeEnabled.isFalse) {
       toggleQueueLoopMode();
     }
   }
 
   Future<void> playPlayListSong(List<MediaItem> mediaItems, int index,
       {PlaylingFrom? playfrom}) async {
-    // Obtenemos el nombre de donde viene la acción
     String fromName = playfrom?.name?.toLowerCase() ?? "";
 
-    // Si estás reproduciendo desde tus Favoritos o Playlists guardadas, respeta esa lista y la reproduce normal.
     if (fromName.contains("playlist") ||
         fromName.contains("fav") ||
         fromName.contains("library")) {
@@ -384,8 +382,6 @@ class PlayerController extends GetxController
       }
       await _audioHandler.customAction("playByIndex", {"index": index});
     } else {
-      // Al tocar la canción normalmente en el buscador,
-      // pedimos la lista Oficial por ID (radio=false) a tu servidor.
       printINFO(
           "Iniciando Playlist Oficial por ID para: ${mediaItems[index].title}");
       await pushSongToQueue(mediaItems[index]);
@@ -397,7 +393,6 @@ class PlayerController extends GetxController
     await pushSongToQueue(mediaItem, playlistid: playlistid, radio: true);
   }
 
-  // --- MÉTODO PARA REPRODUCIR RADIOS EN VIVO DIRECTO ---
   Future<void> playRadioDirect(MediaItem radioItem) async {
     isRadioModeOn = false;
     playinfrom.value = PlaylingFrom(
