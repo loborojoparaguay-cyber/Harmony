@@ -20,7 +20,6 @@ import '../Settings/settings_screen.dart';
 import '../pantalla_radios.dart';
 import '../pantalla_musica_exclusiva.dart';
 
-
 class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
   @override
@@ -65,8 +64,6 @@ class HomeScreen extends StatelessWidget {
                                 Get.toNamed(ScreenNavigationSetup.searchScreen,
                                     id: ScreenNavigationSetup.id);
                               }
-                              // file:///data/user/0/com.example.harmonymusic/cache/libCachedImageData/
-                              //file:///data/user/0/com.example.harmonymusic/cache/just_audio_cache/
                             },
                             child: Icon(homeScreenController.tabIndex.value == 2
                                 ? Icons.add
@@ -80,13 +77,11 @@ class HomeScreen extends StatelessWidget {
         body: Obx(
           () => Row(
             children: <Widget>[
-              // create a navigation rail
               settingsScreenController.isBottomNavBarEnabled.isFalse
                   ? const SideNavBar()
                   : const SizedBox(
                       width: 0,
                     ),
-              //const VerticalDivider(thickness: 1, width: 2),
               Expanded(
                 child: Obx(() => AnimatedScreenTransition(
                     enabled: settingsScreenController
@@ -124,7 +119,8 @@ class Body extends StatelessWidget {
                 : 85.0;
     final leftPadding =
         settingsScreenController.isBottomNavBarEnabled.isTrue ? 20.0 : 5.0;
-        if (homeScreenController.tabIndex.value == 6) {
+
+    if (homeScreenController.tabIndex.value == 6) {
       return PantallaRadios(
         alReproducirRadio: (url, titulo) {
           final playerCon = Get.find<PlayerController>();
@@ -133,12 +129,10 @@ class Body extends StatelessWidget {
             id: url,
             title: titulo,
             artist: 'Radio en Vivo',
-            extras: {'url': url}, 
+            extras: {'url': url},
           );
-          // Usamos los comandos nativos de Harmony Music
           audioHandler.updateQueue([mediaItem]);
           audioHandler.customAction('playByIndex', {'index': 0});
-          
           playerCon.playerPanelMinHeight.value = 75.0;
         },
       );
@@ -148,29 +142,27 @@ class Body extends StatelessWidget {
       return PantallaMusicaExclusiva(
         alReproducirLista: (listaCanciones, indexSeleccionado) {
           final playerCon = Get.find<PlayerController>();
-          final audioHandler = Get.find<AudioHandler>();
 
           final colaMediaItems = listaCanciones.map((song) => MediaItem(
-            id: song.streamUrl,
+            id: song.id,
             title: song.title,
             artist: song.folderName,
             album: 'Música Exclusiva',
-            extras: {'url': song.streamUrl}, 
+            artUri: Uri.tryParse(song.thumbnail) ??
+                Uri.parse('https://cdn-icons-png.flaticon.com/512/2995/2995105.png'),
+            extras: {
+              'url': song.streamUrl,
+              'resultType': 'song',
+            },
           )).toList();
 
-          // Usamos los comandos nativos de Harmony Music
-          audioHandler.updateQueue(colaMediaItems);
-          audioHandler.customAction('playByIndex', {'index': indexSeleccionado});
-          
-          playerCon.playerPanelMinHeight.value = 75.0;
+          final mediaItemSeleccionado = colaMediaItems[indexSeleccionado];
+          playerCon.playDriveSong(mediaItemSeleccionado);
         },
       );
     }
 
-
-
-if (homeScreenController.tabIndex.value == 0) {
-  
+    if (homeScreenController.tabIndex.value == 0) {
       return Padding(
         padding: EdgeInsets.only(left: leftPadding),
         child: Stack(
@@ -215,7 +207,6 @@ if (homeScreenController.tabIndex.value == 0) {
             ),
             GestureDetector(
               onTap: () {
-                // for Desktop search bar
                 if (GetPlatform.isDesktop) {
                   final sscontroller = Get.find<SearchScreenController>();
                   if (sscontroller.focusNode.hasFocus) {
@@ -273,7 +264,6 @@ if (homeScreenController.tabIndex.value == 0) {
                         ),
                       )
                     : Obx(() {
-                        // dispose all detachached scroll controllers
                         homeScreenController.disposeDetachedScrollControllers();
                         final items = homeScreenController
                                 .isContentFetched.value
