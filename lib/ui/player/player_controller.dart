@@ -325,7 +325,13 @@ class PlayerController extends GetxController
 
     radioContinuationParam = content['additionalParamsForNext'];
 
-    final tracks = List<MediaItem>.from(content['tracks'] ?? []);
+    List<MediaItem> tracks = List<MediaItem>.from(content['tracks'] ?? []);
+
+    // Forzar la canción seleccionada al inicio de la cola
+    if (mediaItem != null) {
+      tracks.removeWhere((track) => track.id == mediaItem.id);
+      tracks.insert(0, mediaItem);
+    }
 
     if (tracks.isEmpty) {
       _playerPanelCheck();
@@ -336,21 +342,12 @@ class PlayerController extends GetxController
 
     await _audioHandler.updateQueue(tracks);
 
-    // Buscar el índice de la canción que el usuario realmente eligió
-    int playIndex = 0;
-    if (mediaItem != null) {
-      final foundIndex = tracks.indexWhere((track) => track.id == mediaItem.id);
-      if (foundIndex != -1) {
-        playIndex = foundIndex;
-      }
-    }
-
     if (isShuffleModeEnabled.isTrue) {
-      await _audioHandler.customAction("shuffleCmd", {"index": playIndex});
+      await _audioHandler.customAction("shuffleCmd", {"index": 0});
     }
 
     _playerPanelCheck();
-    await _audioHandler.customAction("playByIndex", {"index": playIndex});
+    await _audioHandler.customAction("playByIndex", {"index": 0});
 
     if (radio && isQueueLoopModeEnabled.isTrue && isShuffleModeEnabled.isFalse) {
       toggleQueueLoopMode();
