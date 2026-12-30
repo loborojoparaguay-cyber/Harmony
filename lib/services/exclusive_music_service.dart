@@ -1,5 +1,7 @@
 import 'package:http/http.dart' as http;
 import 'dart:convert';
+import 'package:audio_service/audio_service.dart';
+import '../../services/remote_config_service.dart';
 
 class DriveSong {
   final String id;
@@ -22,19 +24,35 @@ class DriveSong {
       id: fileId,
       title: json['title'] ?? json['name'] ?? 'Sin título',
       folderName: json['folderName'] ?? json['album'] ?? 'Carpeta Principal',
-      streamUrl: 'https://music.loborojo.store/api/drive/stream/$fileId.mp3',
+      streamUrl: '${RemoteConfigService.baseUrl}/api/drive/stream/$fileId.mp3',
       thumbnail: json['thumbnail'] ?? 'https://cdn-icons-png.flaticon.com/512/2995/2995105.png',
+    );
+  }
+
+  /// Convierte esta canción en un MediaItem listo para reproducir
+  MediaItem toMediaItem() {
+    return MediaItem(
+      id: id,
+      title: title,
+      artist: folderName,
+      artUri: Uri.tryParse(thumbnail) ?? Uri.parse('https://cdn-icons-png.flaticon.com/512/2995/2995105.png'),
+      extras: {
+        'url': streamUrl,
+        'resultType': 'song',
+      },
     );
   }
 }
 
 class ExclusiveMusicService {
-  static const String baseUrl = 'https://music.loborojo.store';
-
   static Future<List<DriveSong>> fetchExclusiveSongs() async {
     try {
       final response = await http.get(
-        Uri.parse('$baseUrl/api/drive/music'),
+        Uri.parse('${RemoteConfigService.baseUrl}/api/drive/music'),
+        headers: {
+          'User-Agent': 'Mozilla/5.0',
+          'Accept': 'application/json',
+        },
       ).timeout(const Duration(seconds: 15));
 
       if (response.statusCode == 200) {
