@@ -323,43 +323,32 @@ class PlayerController extends GetxController
 
     isRadioModeOn = radio;
 
-    Future.delayed(
-      Duration.zero,
-      () async {
-        final content = await _musicServices.getWatchPlaylist(
-            videoId: mediaItem?.id ?? "", radio: radio, playlistId: playlistid);
-        radioContinuationParam = content['additionalParamsForNext'];
-        await _audioHandler
-            .updateQueue(List<MediaItem>.from(content['tracks']));
-        if (isShuffleModeEnabled.isTrue) {
-          await _audioHandler.customAction("shuffleCmd", {"index": 0});
-        }
+    // Primero obtenemos la información correcta del servidor
+    final content = await _musicServices.getWatchPlaylist(
+        videoId: mediaItem?.id ?? "", radio: radio, playlistId: playlistid);
 
-        if (radio && (currentSong.value?.id == mediaItem?.id)) {
-          _audioHandler
-              .customAction("upadateMediaItemInAudioService", {"index": 0});
-        }
-      },
-    ).then((value) async {
-      if (playlistid != null) {
-        _playerPanelCheck();
-        await _audioHandler.customAction("playByIndex", {"index": 0});
-      } else {
-        if (Hive.box("AppPrefs").get("discoverContentType") == "BOLI") {
-          Get.find<HomeScreenController>()
-              .changeDiscoverContent("BOLI", songId: mediaItem!.id);
-        }
-      }
-    });
+    radioContinuationParam = content['additionalParamsForNext'];
 
-    if (playlistid != null ||
-        (radio && (currentSong.value?.id == mediaItem?.id))) {
+    final tracks = List<MediaItem>.from(content['tracks'] ?? []);
+
+    if (tracks.isEmpty) {
+      // Si el servidor no devuelve nada, usamos el mediaItem original
+      _playerPanelCheck();
+      await _audioHandler
+          .customAction("setSourceNPlay", {'mediaItem': mediaItem});
       return;
     }
 
+    // Actualizamos la cola con las canciones correctas
+    await _audioHandler.updateQueue(tracks);
+
+    if (isShuffleModeEnabled.isTrue) {
+      await _audioHandler.customAction("shuffleCmd", {"index": 0});
+    }
+
+    // Reproducimos la primera canción de la lista oficial (con datos correctos)
     _playerPanelCheck();
-    await _audioHandler
-        .customAction("setSourceNPlay", {'mediaItem': mediaItem});
+    await _audioHandler.customAction("playByIndex", {"index": 0});
 
     if (radio &&
         isQueueLoopModeEnabled.isTrue &&
@@ -368,16 +357,18 @@ class PlayerController extends GetxController
     }
   }
 
-    Future<void> playPlayListSong(List<MediaItem> mediaItems, int index,
+  Future<void> playPlayListSong(List<MediaItem> mediaItems, int index,
       {PlaylingFrom? playfrom}) async {
-    
     // Obtenemos el nombre de donde viene la acción
     String fromName = playfrom?.name?.toLowerCase() ?? "";
 
     // Si estás reproduciendo desde tus Favoritos o Playlists guardadas, respeta esa lista y la reproduce normal.
-    if (fromName.contains("playlist") || fromName.contains("fav") || fromName.contains("library")) {
+    if (fromName.contains("playlist") ||
+        fromName.contains("fav") ||
+        fromName.contains("library")) {
       isRadioModeOn = false;
-      playinfrom.value = playfrom ?? PlaylingFrom(type: PlaylingFromType.SELECTION);
+      playinfrom.value =
+          playfrom ?? PlaylingFrom(type: PlaylingFromType.SELECTION);
 
       Future.delayed(const Duration(seconds: 3), () {
         if (Hive.box("AppPrefs").get("discoverContentType") == "BOLI") {
@@ -392,32 +383,29 @@ class PlayerController extends GetxController
         await _audioHandler.customAction("shuffleCmd", {"index": index});
       }
       await _audioHandler.customAction("playByIndex", {"index": index});
-      
     } else {
-      // AQUÍ ESTÁ LA MAGIA: Al tocar la canción normalmente en el buscador, 
-      // pedimos la lista Oficial por ID (radio=false) a tu servidor VPS.
-      printINFO("Iniciando Playlist Oficial por ID para: ${mediaItems[index].title}");
+      // Al tocar la canción normalmente en el buscador,
+      // pedimos la lista Oficial por ID (radio=false) a tu servidor.
+      printINFO(
+          "Iniciando Playlist Oficial por ID para: ${mediaItems[index].title}");
       await pushSongToQueue(mediaItems[index]);
     }
   }
-
 
   Future<void> startRadio(MediaItem? mediaItem, {String? playlistid}) async {
     radioInitiatorItem = mediaItem ?? playlistid;
     await pushSongToQueue(mediaItem, playlistid: playlistid, radio: true);
   }
 
-  
   // --- MÉTODO PARA REPRODUCIR RADIOS EN VIVO DIRECTO ---
   Future<void> playRadioDirect(MediaItem radioItem) async {
     isRadioModeOn = false;
     playinfrom.value = PlaylingFrom(
-      type: PlaylingFromType.SELECTION, 
-      name: "Radios en Vivo"
-    );
+        type: PlaylingFromType.SELECTION, name: "Radios en Vivo");
 
     _playerPanelCheck();
-    await _audioHandler.customAction("setSourceNPlay", {'mediaItem': radioItem});
+    await _audioHandler
+        .customAction("setSourceNPlay", {'mediaItem': radioItem});
   }
 
   Future<void> _addRadioContinuation(dynamic item) async {
