@@ -314,6 +314,19 @@ class PlayerController extends GetxController
 
   Future<void> pushSongToQueue(MediaItem? mediaItem,
       {String? playlistid, bool radio = false}) async {
+    // Si es una canción de Drive, reproducir directamente
+    if (mediaItem != null &&
+        mediaItem.extras != null &&
+        mediaItem.extras!['url'] != null &&
+        mediaItem.extras!['url'].toString().contains('/api/drive/stream/')) {
+      isRadioModeOn = false;
+      playinfrom.value = PlaylingFrom(
+          type: PlaylingFromType.SELECTION, name: "Músicas Exclusivas");
+      _playerPanelCheck();
+      await _audioHandler.customAction("setSourceNPlay", {'mediaItem': mediaItem});
+      return;
+    }
+
     playinfrom.value = PlaylingFrom(
         type: PlaylingFromType.SELECTION,
         name: radio ? "randomRadio".tr : "randomSelection".tr);
@@ -327,7 +340,6 @@ class PlayerController extends GetxController
 
     List<MediaItem> tracks = List<MediaItem>.from(content['tracks'] ?? []);
 
-    // Forzar la canción seleccionada al inicio de la cola
     if (mediaItem != null) {
       tracks.removeWhere((track) => track.id == mediaItem.id);
       tracks.insert(0, mediaItem);
