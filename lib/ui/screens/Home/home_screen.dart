@@ -142,6 +142,7 @@ class Body extends StatelessWidget {
       return PantallaMusicaExclusiva(
         alReproducirLista: (listaCanciones, indexSeleccionado) {
           final playerCon = Get.find<PlayerController>();
+          final audioHandler = Get.find<AudioHandler>();
 
           final colaMediaItems = listaCanciones.map((song) => MediaItem(
             id: song.id,
@@ -156,8 +157,10 @@ class Body extends StatelessWidget {
             },
           )).toList();
 
-          final mediaItemSeleccionado = colaMediaItems[indexSeleccionado];
-          playerCon.playDriveSong(mediaItemSeleccionado);
+          // Encolar todas las canciones y reproducir desde el índice seleccionado
+          audioHandler.updateQueue(colaMediaItems);
+          audioHandler.customAction('playByIndex', {'index': indexSeleccionado});
+          playerCon.playerPanelMinHeight.value = 75.0;
         },
       );
     }
