@@ -53,7 +53,7 @@ class MusicServices extends getx.GetxService {
       artist: item['country'] ?? item['state'] ?? 'Paraguay',
       artUri: Uri.tryParse(thumb) ?? Uri.parse('https://cdn-icons-png.flaticon.com/512/2995/2995105.png'),
       extras: {
-        'url': item['url'] ?? item['url_resolved'] ?? '',  // ← URL directa del stream
+        'url': item['url'] ?? item['url_resolved'] ?? '',
         'resultType': 'radio'
       },
     );
