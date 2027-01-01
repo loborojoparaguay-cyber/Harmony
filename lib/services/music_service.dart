@@ -24,7 +24,6 @@ class MusicServices extends getx.GetxService {
   // --- FUNCIÓN ANTI-CRASH PARA ARMAR LAS CANCIONES ---
   MediaItem _buildSafeMediaItem(Map<String, dynamic> item) {
     String thumb = item['thumbnail'] ?? '';
-    // Si la canción no trae foto, le ponemos una por defecto para que la pantalla no se ponga gris
     if (thumb.isEmpty) {
       thumb = 'https://cdn-icons-png.flaticon.com/512/2995/2995105.png'; 
     }
@@ -35,9 +34,27 @@ class MusicServices extends getx.GetxService {
       artist: item['artist'] ?? 'Desconocido',
       artUri: Uri.tryParse(thumb) ?? Uri.parse('https://cdn-icons-png.flaticon.com/512/2995/2995105.png'),
       extras: {
-        // AQUÍ ESTABA EL ERROR: Faltaba pasarle el link de audio al reproductor
         'url': item['url'] ?? '', 
         'resultType': 'song'
+      },
+    );
+  }
+
+  // --- FUNCIÓN ESPECÍFICA PARA RADIOS ---
+  MediaItem _buildRadioItem(Map<String, dynamic> item) {
+    String thumb = item['favicon'] ?? item['thumbnail'] ?? '';
+    if (thumb.isEmpty) {
+      thumb = 'https://cdn-icons-png.flaticon.com/512/2995/2995105.png'; 
+    }
+    
+    return MediaItem(
+      id: item['stationuuid'] ?? item['id'] ?? '',
+      title: item['name'] ?? item['title'] ?? 'Radio',
+      artist: item['country'] ?? item['state'] ?? 'Paraguay',
+      artUri: Uri.tryParse(thumb) ?? Uri.parse('https://cdn-icons-png.flaticon.com/512/2995/2995105.png'),
+      extras: {
+        'url': item['url'] ?? item['url_resolved'] ?? '',  // ← URL directa del stream
+        'resultType': 'radio'
       },
     );
   }
@@ -108,12 +125,12 @@ class MusicServices extends getx.GetxService {
     return {'tracks': [], 'playlistId': playlistId};
   }
 
-  // --- RADIOS EN VIVO ---
+  // --- RADIOS EN VIVO (CORREGIDO) ---
   Future<List<MediaItem>> getLiveRadios() async {
     try {
       final response = await dio.get('${RemoteConfigService.baseUrl}/api/radios');
       if (response.statusCode == 200 && response.data is List) {
-        return (response.data as List).map((item) => _buildSafeMediaItem(item)).toList();
+        return (response.data as List).map((item) => _buildRadioItem(item)).toList();
       }
     } catch (e) { printERROR("Error al cargar radios: $e"); }
     return [];
