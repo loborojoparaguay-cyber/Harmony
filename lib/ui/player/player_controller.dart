@@ -5,6 +5,7 @@ import 'package:get/get.dart';
 import 'package:flutter/material.dart';
 import 'package:audio_service/audio_service.dart';
 import 'package:flutter_keyboard_visibility/flutter_keyboard_visibility.dart';
+import 'package:wakelock_plus/wakelock_plus.dart';
 
 import '../../models/playling_from.dart';
 import '../../services/downloader.dart';
@@ -12,7 +13,6 @@ import '../screens/Playlist/playlist_screen_controller.dart';
 import '../widgets/snackbar.dart';
 import '/services/synced_lyrics_service.dart';
 import '/ui/screens/Settings/settings_screen_controller.dart';
-import 'package:wakelock_plus/wakelock_plus.dart';
 import '../../services/windows_audio_service.dart';
 import '../../utils/helper.dart';
 import '/models/media_Item_builder.dart';
@@ -321,6 +321,40 @@ class PlayerController extends GetxController
     await _audioHandler.customAction("setSourceNPlay", {'mediaItem': mediaItem});
   }
 
+  // Función específica para radios (CORREGIDA)
+  Future<void> playRadioDirect(MediaItem radioItem) async {
+    isRadioModeOn = false;
+    playinfrom.value = PlaylingFrom(
+        type: PlaylingFromType.SELECTION, name: "Radios en Vivo");
+
+    _playerPanelCheck();
+    
+    // Obtener la URL directa de la radio
+    final radioUrl = radioItem.extras?['url'] ?? '';
+    if (radioUrl.isEmpty) {
+      printERROR('Radio sin URL: ${radioItem.title}');
+      return;
+    }
+    
+    printINFO('Reproduciendo radio: ${radioItem.title} - URL: $radioUrl');
+    
+    // Crear un MediaItem con la URL correcta
+    final radioMediaItem = MediaItem(
+      id: radioItem.id,
+      title: radioItem.title,
+      artist: radioItem.artist,
+      artUri: radioItem.artUri,
+      extras: {
+        'url': radioUrl,
+        'resultType': 'radio'
+      },
+    );
+    
+    await _audioHandler.customAction("setSourceNPlay", {
+      'mediaItem': radioMediaItem
+    });
+  }
+
   Future<void> pushSongToQueue(MediaItem? mediaItem,
       {String? playlistid, bool radio = false}) async {
     // Si es una canción de Drive, reproducir directamente
@@ -405,16 +439,6 @@ class PlayerController extends GetxController
   Future<void> startRadio(MediaItem? mediaItem, {String? playlistid}) async {
     radioInitiatorItem = mediaItem ?? playlistid;
     await pushSongToQueue(mediaItem, playlistid: playlistid, radio: true);
-  }
-
-  Future<void> playRadioDirect(MediaItem radioItem) async {
-    isRadioModeOn = false;
-    playinfrom.value = PlaylingFrom(
-        type: PlaylingFromType.SELECTION, name: "Radios en Vivo");
-
-    _playerPanelCheck();
-    await _audioHandler
-        .customAction("setSourceNPlay", {'mediaItem': radioItem});
   }
 
   Future<void> _addRadioContinuation(dynamic item) async {
